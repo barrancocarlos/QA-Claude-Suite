@@ -1,0 +1,42 @@
+# Streamlit settings for the QA Suite control page (streamlit run runner/app.py).
+
+[server]
+# Only this computer can open the page: it can start logins and test runs.
+address = "127.0.0.1"
+port = 8501
+runOnSave = false
+
+[browser]
+serverAddress = "localhost"
+# Don't send anonymous usage statistics to Streamlit.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Look: light, airy, white cards with thin borders, blue accent.
+[theme]
+base = "light"
+primaryColor = "#1F7AFF"
+backgroundColor = "#FAFAFA"
+secondaryBackgroundColor = "#F2F3F5"
+textColor = "#1B1C1F"
+linkColor = "#1F7AFF"
+borderColor = "#E7E8EB"
+dataframeBorderColor = "#ECEDF0"
+dataframeHeaderBackgroundColor = "#F7F8FA"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+# Inter from Google Fonts; falls back to the default font when offline.
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFontWeights = [600, 600, 600]
+headingFontSizes = ["2.6rem", "1.35rem", "1.1rem"]
+paddingTop = "2.5rem"
+codeFontSize = "0.8rem"
+metricValueFontSize = "2.4rem"
+metricValueFontWeight = 500
+blueColor = "#1F7AFF"
+greenColor = "#16A34A"
+codeBackgroundColor = "#F7F8FA"

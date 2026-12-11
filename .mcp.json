@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "chrome-finance": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--browser-url=http://127.0.0.1:9221"]
+    },
+    "chrome-admin": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--browser-url=http://127.0.0.1:9222"]
+    },
+    "chrome-checker": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--browser-url=http://127.0.0.1:9223"]
+    },
+    "chrome-adminroot": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "chrome-devtools-mcp@1.15.0", "--browser-url=http://127.0.0.1:9224"]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# One repo per line: name or name@branch. Lines starting with # are ignored.
+# The control page can add repos here when a plan's code checks need them.
+ledger-service
+profiles-service@develop
