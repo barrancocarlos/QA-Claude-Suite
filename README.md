@@ -1,12 +1,14 @@
 # QA Suite · Claude Code tests web apps in real, logged-in Chrome windows
 
+![Made with Python](Pics/python.jpg)
+
 AI-driven QA suite for the customer app and Backoffice of **Acme Bank**, a fictional bank, where [Claude Code](https://claude.com/claude-code) reads tasks from Jira, writes a test plan for each, and tests them in real Chrome windows that are already logged in, one per test user. When a change can't be seen in the browser, it checks it in the code instead, reading local copies of the app's repositories. Built with Python, Playwright, Streamlit and Claude Code.
 
 > **Educational reference.** Acme Bank, its apps, users, accounts, Jira tasks (`DEMO-…`), repositories and every plan, report and screenshot in this repo are fictional, and there is no real app behind `app.dev.example.test`. It was extracted from a real QA project and stripped of all company data. It's published to show **how to structure an AI-assisted QA workflow for a financial app**: test users in separate browser windows, logins and one-time codes handled by scripts so Claude never sees a credential, four-eyes approvals across two users, plans written from Jira tasks, code checks against the repositories, and reports a program can read. The included **demo mode** runs the whole flow on your computer against two small fake apps. To test anything real, adapt it to an app of your own, in a **test environment only, never production**.
 
 The rules in `CLAUDE.md` and the planning skill still describe how the original suite worked against its real test environment (for example "many tests move real funds on shared DEV accounts"). Read them as part of the example.
 
-![Example report screenshot](results/Sprint%2014/bulk_2026-12-02_0930-screenshots/B-01_03_cards_loading.png)
+![Home page screenshot](Pics/home.png)
 
 ## What it does
 
@@ -17,6 +19,8 @@ The rules in `CLAUDE.md` and the planning skill still describe how the original 
 - **Reports Python can read.** Every report starts with a fixed `RESULT / REASON / USER / STEP` header, then a **verdict per task** (DONE / NOT DONE / NOT VERIFIED).
 - **Control page.** Open and log in the windows, write plans from Jira, run them headless with a live log, and browse results.
 - **Guard rails.** `.claude/settings.json` lets Claude use only the browser windows, `otp_fill.py`, read-only Jira tools and read-only git. It can't read `.env`, run the login scripts, or write to Jira.
+
+![Run page screenshot](Pics/run.png)
 
 ## How it works
 
@@ -85,7 +89,7 @@ Then open the windows once (`python runner/browsers.py all`) and, if you want, i
 | What Claude may and may not do | `.claude/settings.json` |
 | Rules for running tests and writing reports | `CLAUDE.md` |
 | Jira project and plan format | `.claude/skills/test-plan/SKILL.md` and `template.md` |
-| Repos for code checks | copy `repos.example/` into `repos/` and fill in `repos/.env` |
+| Repos for code checks | list them in `repos/repos.txt`, and copy `repos/env.example` to `repos/.env` and fill it in |
 
 The sign-in code expects a Keycloak-style login (username and password, then a one-time code). Other providers need their own selectors in `login.py`.
 
@@ -122,7 +126,7 @@ claude                                     then: /test-plan DEMO-1234, or "Run s
 | `runner/` | Python: windows, login, codes, background jobs, control page, tests (`pytest runner`) |
 | `sprints/<sprint>/` | Test plans, one folder per Jira sprint. `Sprint 14/` holds two fictional examples; `qasuite-tests/` a reusable test |
 | `results/<sprint>/` | Reports and screenshots. `Sprint 14/` holds two fictional examples; real results aren't committed |
-| `repos.example/` | Example clone script and settings for `repos/` (code checks) |
+| `repos/` | Read-only copies of the app repos for code checks: clone script, repo list, settings template and a mock repo. Real clones aren't committed |
 | `demo/` | Demo apps and a stand-in for Claude Code |
 
 ## Safety
