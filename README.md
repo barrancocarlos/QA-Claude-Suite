@@ -1,112 +1,146 @@
-# QA Suite. Demo mode
+# QA Suite · Claude Code tests web apps in real, logged-in Chrome windows
 
-![Made with Python](Pics/python.jpg)
+AI-driven QA suite for the customer app and Backoffice of **Acme Bank**, a fictional bank, where [Claude Code](https://claude.com/claude-code) reads tasks from Jira, writes a test plan for each, and tests them in real Chrome windows that are already logged in, one per test user. When a change can't be seen in the browser, it checks it in the code instead, reading local copies of the app's repositories. Built with Python, Playwright, Streamlit and Claude Code.
 
-Try the whole suite on your own computer, with no real apps, accounts or Jira:
+> **Educational reference.** Acme Bank, its apps, users, accounts, Jira tasks (`DEMO-…`), repositories and every plan, report and screenshot in this repo are fictional, and there is no real app behind `app.dev.example.test`. It was extracted from a real QA project and stripped of all company data. It's published to show **how to structure an AI-assisted QA workflow for a financial app**: test users in separate browser windows, logins and one-time codes handled by scripts so Claude never sees a credential, four-eyes approvals across two users, plans written from Jira tasks, code checks against the repositories, and reports a program can read. The included **demo mode** runs the whole flow on your computer against two small fake apps. To test anything real, adapt it to an app of your own, in a **test environment only, never production**.
 
-- `fake_apps.py` runs two small local apps (a customer app and a Backoffice) behind a Keycloak-style sign-in with one-time codes. The **real** `runner/login.py` logs in to them in real Chrome windows.
-- `bin/claude` (`claude.cmd` on Windows) stands in for Claude Code. It answers the control page with fictional plans, Jira lists and reports. It never clicks anything.
-- `demo.env` holds the demo users. Its passwords and TOTP secrets are fictional and public on purpose.
+The rules in `CLAUDE.md` and the planning skill still describe how the original suite worked against its real test environment (for example "many tests move real funds on shared DEV accounts"). Read them as part of the example.
 
-_Overview page_
+![Example report screenshot](results/Sprint%2014/bulk_2026-12-02_0930-screenshots/B-01_03_cards_loading.png)
 
-![Overview page](Pics/home.png)
+## What it does
 
-_Run page_
+- **Claude never types credentials.** A Python runner (`runner/login.py`, Playwright over the Chrome DevTools Protocol) logs each test user in inside their own window, including the TOTP step. Claude only works in sessions that are already open.
+- **One-time codes inside the app** (approvals, payment confirmations) are typed by `runner/otp_fill.py`. Claude runs it and never sees the code. A code is never reused or sent while about to expire.
+- **Test plans from Jira.** The `/test-plan` skill reads a task, an epic or a filtered set of tasks and writes a plan from a template: which window does each step, where codes are needed, shared cases for similar tasks, a coverage table, and an environment check first.
+- **Code checks.** For changes the UI can't show, a plan can add `R-` cases: Claude reads the fix and its tests in local, read-only clones of your repos.
+- **Reports Python can read.** Every report starts with a fixed `RESULT / REASON / USER / STEP` header, then a **verdict per task** (DONE / NOT DONE / NOT VERIFIED).
+- **Control page.** Open and log in the windows, write plans from Jira, run them headless with a live log, and browse results.
+- **Guard rails.** `.claude/settings.json` lets Claude use only the browser windows, `otp_fill.py`, read-only Jira tools and read-only git. It can't read `.env`, run the login scripts, or write to Jira.
 
-![Run page](Pics/run.png)
+## How it works
 
-## Getting Started
-
-### Before you start
-
-- **Use a separate copy.** The demo replaces `.env` with fictional settings, so don't run it in a folder you use for real tests.
-- **Close any other QA suite windows first.** The demo uses the same Chrome ports (9221–9224). If windows from another copy are open, the demo uses them instead. Close them from that copy with `python runner/browsers.py --close all`.
-- **It creates its own Chrome profiles.** The first login creates four empty profiles in `.chrome-profiles/` in this copy. They're separate from your normal Chrome and safe to delete.
-
-### Installing
-
-Once, to set up:
-
-```bash
-# 1. Clone this repo (or unzip it) and open a terminal in the qa-suite folder
-
-# 2. Create the venv
-$ python -m venv .venv
-
-# 3. Activate it
-$ .venv\Scripts\activate
-
-# 4. Install the packages
-$ pip install -r requirements.txt
-
-# 5. Copy the demo settings
-$ copy demo\demo.env .env
+```mermaid
+flowchart LR
+    subgraph You
+      CP[Control page<br/>streamlit run runner/app.py]
+    end
+    subgraph Runner["runner/ (Python)"]
+      L[login.py<br/>sign-in + TOTP]
+      O[otp_fill.py<br/>in-app codes]
+      J[jobs.py<br/>background runs]
+    end
+    subgraph Chrome["Chrome, one profile per user"]
+      W1[finance :9221]
+      W2[admin :9222]
+      W3[checker :9223]
+      W4[adminroot :9224]
+    end
+    C[Claude Code<br/>claude -p]
+    CP --> J --> L
+    J --> C
+    L -- CDP --> Chrome
+    C -- chrome-devtools MCP --> Chrome
+    C -- runs --> O -- CDP --> Chrome
+    C --> P[(sprints/ plans)]
+    C --> R[(results/ reports)]
+    C -. read-only .-> G[(repos/ code)]
+    C -. read-only .-> JI[(Jira)]
 ```
 
-### Running
+## Try it: demo mode
 
-Each time you run it:
+No real apps, accounts or Jira needed: two fake local apps with a Keycloak-style sign-in, and a stand-in for Claude Code that writes fictional plans and reports. The **real** login runner logs in to them in real Chrome windows. See **[demo/README.md](demo/README.md)**.
 
-```bash
-# Terminal 1: activate the venv, then run this and leave it running
-$ python demo/fake_apps.py
+## Requirements
 
-# Terminal 2: activate the venv, then put the fake claude first on the path
-# PowerShell:
-$ $env:PATH = "$PWD\demo\bin;" + $env:PATH
-# cmd:
-$ set PATH=%CD%\demo\bin;%PATH%
+- Windows, Linux or macOS, with Google Chrome
+- Python 3.9+ (packages in `requirements.txt`)
+- Node.js, for the Chrome MCP servers (`npx chrome-devtools-mcp`)
+- [Claude Code](https://claude.com/claude-code) on PATH (not needed for the demo)
+- For planning from Jira: the Atlassian connector in Claude
 
-# In that same terminal (the page opens at http://localhost:8501)
-$ streamlit run runner/app.py
+## Setup
+
+From the `qa-suite` folder:
+
+```
+python -m venv .venv
+.venv\Scripts\activate                 (Windows)   ·   source .venv/bin/activate   (Linux/macOS)
+pip install -r requirements.txt
+copy .env.example .env                 (Windows)   ·   cp .env.example .env        (Linux/macOS)
 ```
 
-## In the page
+Fill in `.env` with **test accounts only**. Don't run `playwright install`: the runner uses your own Chrome. Activate the venv in every new terminal before running the runner, `streamlit` or `claude`.
 
-1. **Overview:** click **Check and fix all**. Four Chrome windows open and log in by themselves.
-2. **Plan:** click **Refresh from Jira**, then type `DEMO-201` and click **Write plan**.
-3. **Run:** pick `sprints/Sprint 15`, then the new plan, then click **Run test**.
-4. **Results:** open the report. The two examples are under `Sprint 14`.
+Then open the windows once (`python runner/browsers.py all`) and, if you want, install Claude in Chrome in each. Details in [runner/README.md](runner/README.md).
 
-## To stop
+## Adapting it to your apps
 
-```bash
-# 1. Press Ctrl+C in both terminals
-
-# 2. Close the windows
-$ python runner/browsers.py --close all
-```
-
-3. Optional: delete `sprints/Sprint 15`, `results/Sprint 15` and `.chrome-profiles/`.
-
-## Linux and macOS
-
-Same steps, with these commands instead:
-
-```bash
-# Activate the venv
-$ source .venv/bin/activate
-
-# Copy the demo settings
-$ cp demo/demo.env .env
-
-# Fake claude on the path
-$ export PATH="$PWD/demo/bin:$PATH"
-```
-
-## Folders
-
-| Folder | What it holds |
+| What | Where |
 |---|---|
-| [`runner/`](runner/README.md) | Scripts that open and log in the Chrome windows, and the control page |
-| [`demo/`](demo/README.md) | Fake apps and a fake `claude` for this demo |
-| [`sprints/`](sprints/README.md) | Test plans, one folder per sprint |
-| [`results/`](results/README.md) | Reports and screenshots of each run |
-| [`repos/`](repos/README.md) | The app repos that code checks read |
-| [`.claude/`](.claude/README.md) | Claude Code permissions and the `test-plan` skill |
-| `Pics/` | Images for this README |
+| Test users, their app, port and profile folder | `runner/users.py`, `.env` (`<PREFIX>_USER`, `_PASSWORD`, `_TOTP_SECRET`) |
+| Sign-in page selectors, "logged in" checks, where the header shows the user | `KC` and `APP_CHECKS` at the top of `runner/login.py` |
+| One chrome-devtools MCP server per user | `.mcp.json` |
+| What Claude may and may not do | `.claude/settings.json` |
+| Rules for running tests and writing reports | `CLAUDE.md` |
+| Jira project and plan format | `.claude/skills/test-plan/SKILL.md` and `template.md` |
+| Repos for code checks | copy `repos.example/` into `repos/` and fill in `repos/.env` |
 
-## Limits
+The sign-in code expects a Keycloak-style login (username and password, then a one-time code). Other providers need their own selectors in `login.py`.
 
-The fake `claude` doesn't test anything: it only shows the flow and the file formats. Real runs need [Claude Code](https://claude.com/claude-code), your own apps, and the selectors in `runner/login.py` adapted to them.
+## Running it
+
+**Control page:**
+
+```
+streamlit run runner/app.py
+```
+
+- **Overview:** windows, sessions, setup and latest results. Open, log in, close.
+- **Plan:** a single task or epic, or **Bulk** (sprint, statuses, assignees → find tasks → tick → one plan).
+- **Run:** pick a plan; it checks the sessions, optionally updates `repos/`, then runs `claude -p` with a live log and Stop.
+- **Results** and **Logs:** reports with counts and screenshots, and every run's log.
+
+**From the terminal:**
+
+```
+python runner/login.py all                 open the windows and log everyone in
+python runner/login.py --check --fix       log in only the users whose session expired
+python runner/browsers.py --close all      close the windows
+claude                                     then: /test-plan DEMO-1234, or "Run sprints/<sprint>/<plan>.md"
+```
+
+## Folder structure
+
+| Path | What it is |
+|---|---|
+| `CLAUDE.md` | Rules Claude follows: windows, logins, codes, safety, report format |
+| `.claude/settings.json` | Permissions: allowed and denied tools |
+| `.claude/skills/test-plan/` | The `/test-plan` skill: rules, plan template, code-check procedure |
+| `.mcp.json` | One chrome-devtools MCP server per test user |
+| `runner/` | Python: windows, login, codes, background jobs, control page, tests (`pytest runner`) |
+| `sprints/<sprint>/` | Test plans, one folder per Jira sprint. `Sprint 14/` holds two fictional examples; `qasuite-tests/` a reusable test |
+| `results/<sprint>/` | Reports and screenshots. `Sprint 14/` holds two fictional examples; real results aren't committed |
+| `repos.example/` | Example clone script and settings for `repos/` (code checks) |
+| `demo/` | Demo apps and a stand-in for Claude Code |
+
+## Safety
+
+- **Test environments only.** Never point it at production or at real customers' accounts.
+- `.env`, `.chrome-profiles/`, `repos/` and real results are in `.gitignore`. Keep it that way: reports and screenshots can contain personal data.
+- Chrome's remote-debugging port lets **any program on your computer** control that window. Use dedicated test accounts, and close the windows when you're done.
+- Headless runs (`claude -p`) can't ask for approval: only what `.claude/settings.json` allows works. Keep the allow list narrow; never allow inline scripts such as `python -c`.
+
+## Tests
+
+```
+pip install pytest
+pytest runner
+```
+
+They cover the header user check, TOTP codes (RFC 6238 test values), plan and report parsing, folder mapping and background jobs. No browser, network or Jira needed.
+
+## License
+
+[MIT](LICENSE) · by [barrancocarlos](https://github.com/barrancocarlos)
